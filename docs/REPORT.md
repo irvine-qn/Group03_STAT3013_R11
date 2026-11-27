@@ -183,6 +183,49 @@ Code: `src/AnomAR1/anomar1_eda.py`. Bảng: `results/AnomAR1/tables/eda_descript
 Giai đoạn **nước rút** có độ lệch chuẩn lớn nhất: năm thì rút nhanh, năm thì rút chậm → khó đoán nhất
 (đúng như kết quả các mô hình về sau).
 
+### 2.4 Dữ liệu có đáng tin không? (kiểm chứng với mực nước thực đo)
+
+Code: `src/AnomAR1/anomar1_validation.py`. Bảng: `results/AnomAR1/tables/waterlevel_validation.csv`, `data_sensitivity.csv`.
+
+Diện tích ngập là con số **suy ra** từ ảnh vệ tinh, không ai đo trực tiếp. Để xem nó có phản ánh lũ thật không, nhóm so với
+**mực nước đo tại trạm** Tân Châu (đầu nguồn sông Tiền) và Mỹ Thuận (giữa đồng bằng). Mực nước chỉ có **một số mỗi năm**, nên
+chỉ so được ở cấp mùa (đỉnh mùa, trung bình mùa), không so được từng bước 8 ngày.
+
+**Vì sao phải "bỏ xu hướng":** cả diện tích ngập lẫn mực nước đều giảm dần theo năm. Hai chuỗi cùng giảm thì tương quan thô sẽ
+cao dù năm-này-qua-năm-khác chúng không đi cùng nhau. Bỏ đường thẳng xu hướng của mỗi chuỗi rồi mới tính tương quan thì mới
+thấy chúng có "lên xuống cùng nhau" thật không. Cột "chênh lệch năm" là tương quan của (năm sau − năm trước) ở hai chuỗi, một cách
+kiểm tra khác cho cùng câu hỏi.
+
+| Trạm | Diện tích ~ mực nước | Số năm | r thô | r sau bỏ xu hướng (CI 95%) | r chênh lệch năm |
+|---|---|--:|--:|--:|--:|
+| Tân Châu | đỉnh ~ mực nước cao nhất | 17 (2000–2016) | 0,865 | **0,669** (0,277; 0,870) | 0,681 |
+| Tân Châu | đỉnh ~ mực nước mùa lũ | 17 | 0,877 | 0,660 (0,263; 0,866) | 0,691 |
+| Tân Châu | trung bình mùa ~ mực nước mùa lũ | 17 | 0,923 | 0,813 (0,546; 0,930) | 0,857 |
+| Tân Châu | trung bình mùa ~ mực nước trung bình | 17 | 0,848 | 0,635 (0,222; 0,855) | 0,816 |
+| Mỹ Thuận | đỉnh ~ mực nước cao nhất | 16 (2000–2015) | 0,844 | 0,621 (0,181; 0,854) | 0,743 |
+| Mỹ Thuận | đỉnh ~ mực nước mùa lũ | 16 | 0,832 | 0,481 (−0,019; 0,789) | 0,629 |
+| Mỹ Thuận | trung bình mùa ~ mực nước mùa lũ | 16 | 0,830 | 0,591 (0,134; 0,840) | 0,799 |
+| Mỹ Thuận | trung bình mùa ~ mực nước trung bình | 16 | 0,774 | 0,483 (−0,017; 0,790) | 0,797 |
+
+- **Đọc được gì:** ở Tân Châu, sau khi bỏ xu hướng, năm nào mực nước cao thì diện tích ngập cũng lớn (r 0,63–0,81, mọi CI nằm trên 0).
+  Ở Mỹ Thuận yếu hơn (xa đầu nguồn, chịu ảnh hưởng triều), hai CI chứa 0.
+- **Giới hạn:** chỉ 16–17 năm, chỉ ở cấp năm. Đây là bằng chứng "dữ liệu dùng được", không phải "dữ liệu chính xác".
+
+**Độ nhạy theo các ảnh bị gắn cờ** (`data_sensitivity.csv`): tính lại xu hướng đỉnh và tương quan với Tân Châu khi bỏ bớt ảnh đáng ngờ:
+
+| Phiên bản | Số mùa | Xu hướng đỉnh (km²/năm) | r sau bỏ xu hướng |
+|---|--:|--:|--:|
+| Mặc định | 21 | −313,9 | 0,669 |
+| Bỏ 2 ảnh nội suy | 21 | −313,9 | 0,669 |
+| Bỏ 15 ảnh nghi bản sao | 21 | −313,9 | 0,669 |
+| Chỉ 12 mùa toàn ảnh 232 m | 12 | −305,8 | 0,674 |
+
+Bỏ ảnh nội suy hoặc ảnh nghi bản sao không đổi gì, vì không ảnh nào trong số đó là đỉnh mùa. Chỉ giữ các mùa ảnh 232 m thì xu hướng
+gần như giữ nguyên. Kiểm tra này chỉ dựa trên đỉnh mùa, nên **chưa nói gì về sai số dự báo 8 ngày**.
+
+Hai bảng sinh ngày 28/10 từ dữ liệu thủy văn gốc (không có trong repo vì là dữ liệu thô); có test kiểm tra các cột không cần dữ liệu
+trạm (số mùa, xu hướng) vẫn khớp dữ liệu hiện tại.
+
 ---
 
 ## 3. Từ điển nhỏ (đọc trước khi đọc số)
@@ -602,6 +645,26 @@ Ba biến thể **khai báo trước**:
 - Chênh MSE trung bình −4,9% (CI −18,7% đến +8,9%), −5,3% (−27,0% đến +16,4%), +11,8% (−23,9% đến +47,5%). Khoảng tin cậy rất rộng và đều chứa 0.
 - `lgbm_noclim` tốt ở 8–16 ngày nhưng tệ ở 32 ngày (1.778): **nhìn xa thì cần mức bình thường**.
 
+#### LightGBM cần bao nhiêu dữ liệu? (bản chỉ học 7 mùa, `lightgbm_w7_vs_anom_ar1_w7.csv`)
+
+Mỗi biến thể chạy thêm một bản **chỉ học 7 mùa gần nhất** (giống `anom_ar1_w7`, `gam_w7`). Bình thường fold 2010 học 7 mùa, fold 2020
+học 17 mùa; bản 7 mùa giữ lượng dữ liệu học **không đổi** ở mọi fold, để tách "cỡ lũ" khỏi "lượng dữ liệu". So với `anom_ar1_w7`
+(cùng 7 mùa), Holm riêng trên 9 phép so này. Đây là phân tích phụ: không vào họ chính, không đổi bảng chính.
+
+| Mô hình | 8 ngày | 16 ngày | 32 ngày | Tỉ lệ so với AnomAR1 7 mùa | Thắng (mùa) |
+|---|--:|--:|--:|--:|--:|
+| AnomAR1, 7 mùa | 1.084 | 1.355 | 1.682 | – | – |
+| LightGBM thô, 7 mùa | 1.100 | 1.446 | 1.829 | 1,015 / 1,067 / 1,087 | 7 / 4 / 2 |
+| LightGBM anomaly, 7 mùa | 1.164 | 1.439 | 1.811 | 1,074 / 1,062 / 1,076 | 2 / 3 / 5 |
+| LightGBM không climatology, 7 mùa | 1.052 | 1.327 | 1.782 | 0,971 / 0,979 / 1,059 | 8 / 5 / 5 |
+
+- Chỉ học 7 mùa thì **`lgbm_raw` mất lợi thế ở mọi tầm** (học đủ mùa nó thấp hơn AnomAR1 3,5% / 6,6% ở 8 / 16 ngày; học 7 mùa nó cao hơn
+  1,5% / 6,7%). Mọi p sau Holm = 1, nên đây là mô tả, không phải kết luận.
+- Phía thống kê thì không bị ảnh hưởng: `anom_ar1_w7` ngang `anom_ar1` (TOST p < 0,01), `gam_w7` gần `gam`.
+- **Ý nghĩa:** lợi thế của LightGBM ở 8–16 ngày đến từ việc có **nhiều mùa học** ở các fold cuối. Nên nói "ML cần nhiều mùa học hơn mới
+  có lợi thế", không nói "ML tốt ở mùa lũ nhỏ" (mùa lũ nhỏ đều là những năm cuối, cũng là những fold có nhiều dữ liệu học nhất).
+- Lần chạy này khớp lần chạy thăm dò ngày 3/11 trong lịch sử git tới 10⁻¹² km² (cùng code, cùng seed).
+
 **Hình 6.14 – Ổn định theo seed** (`results/LightGBM/figures/seed_rmse.png`, bảng `lightgbm_seed_summary.csv`)
 
 ![seed](../results/LightGBM/figures/seed_rmse.png)
@@ -751,6 +814,9 @@ tối đa 9 × 10⁻¹³ km² (chỉ là sai số làm tròn máy). Nếu lệch
 | GAM 7 mùa | biến thể | 1.090 | 1.378 | 1.711 |
 | LightGBM anomaly | biến thể | 1.101 | 1.364 | 1.699 |
 | LightGBM không climatology | biến thể | 1.059 | 1.301 | 1.778 |
+| LightGBM thô 7 mùa | biến thể | 1.100 | 1.446 | 1.829 |
+| LightGBM anomaly 7 mùa | biến thể | 1.164 | 1.439 | 1.811 |
+| LightGBM không climatology 7 mùa | biến thể | 1.052 | 1.327 | 1.782 |
 | Clim5 | mốc ngây thơ | 1.812 | 1.845 | 1.916 |
 | Persistence | mốc ngây thơ | 1.312 | 2.068 | 3.456 |
 
@@ -766,6 +832,9 @@ tối đa 9 × 10⁻¹³ km² (chỉ là sai số làm tròn máy). Nếu lệch
 | GAM 7 mùa | biến thể | 0,868 | 0,794 | 0,696 |
 | LightGBM anomaly | biến thể | 0,865 | 0,798 | 0,700 |
 | LightGBM không climatology | biến thể | 0,875 | 0,816 | 0,672 |
+| LightGBM thô 7 mùa | biến thể | 0,865 | 0,773 | 0,652 |
+| LightGBM anomaly 7 mùa | biến thể | 0,849 | 0,775 | 0,659 |
+| LightGBM không climatology 7 mùa | biến thể | 0,877 | 0,809 | 0,670 |
 | Clim5 | mốc ngây thơ | 0,634 | 0,630 | 0,618 |
 | Persistence | mốc ngây thơ | 0,808 | 0,536 | −0,241 |
 
@@ -885,7 +954,9 @@ Bảng chuẩn (cùng dạng ở mọi thư mục): `rmse_by_phase.csv` (cột h
 2. **Chronos-2 zero-shot kém hơn AnomAR1 có ý nghĩa ở tầm 32 ngày** (RMSE cao hơn 6%, p Holm = 0,045). Fine-tune thử nghiệm không đổi kết luận.
 3. **GAM ngang AnomAR1 ở 8 ngày** trong biên ±5% (TOST p = 0,002). Ở 16 và 32 ngày chưa đủ bằng chứng để nói ngang hay khác.
 4. **LightGBM có RMSE thấp nhất ở 8–16 ngày** (−3,5%, −6,6%), ổn định qua 10 seed, nhưng khoảng tin cậy rộng: là tín hiệu đáng kiểm tra trên dữ liệu mới, chưa phải kết luận.
-5. Mọi mô hình chính đều tốt hơn hẳn hai mốc ngây thơ (Persistence, Clim5).
+5. **Lợi thế đó cần nhiều mùa học:** chỉ học 7 mùa thì LightGBM thô kém AnomAR1 cùng 7 mùa ở mọi tầm (tỉ lệ 1,015 / 1,067 / 1,087), còn AnomAR1 và GAM gần như không đổi (mô tả, không có ý nghĩa thống kê).
+6. Mọi mô hình chính đều tốt hơn hẳn hai mốc ngây thơ (Persistence, Clim5).
+7. Dữ liệu dùng được: đỉnh diện tích ngập đi cùng mực nước đo ở Tân Châu cả sau khi bỏ xu hướng (r = 0,67, n = 17), dù chỉ kiểm được ở cấp năm.
 
 ### 9.2 Vì sao mô hình phức tạp khó thắng
 
@@ -896,7 +967,8 @@ Bảng chuẩn (cùng dạng ở mọi thư mục): `rmse_by_phase.csv` (cột h
 ### 9.3 Cách nói an toàn
 
 - ✅ "Trên 11 mùa thi, không mô hình nào tốt hơn AnomAR1 có ý nghĩa sau hiệu chỉnh Holm cho 9 phép so; Chronos-2 zero-shot kém hơn có ý nghĩa ở tầm 32 ngày."
-- ✅ "LightGBM có RMSE thấp nhất ở 8–16 ngày, nhưng khoảng tin cậy chứa 0."
+- ✅ "LightGBM có RMSE thấp nhất ở 8–16 ngày, nhưng khoảng tin cậy chứa 0, và lợi thế biến mất khi chỉ học 7 mùa."
+- ❌ "ML tốt hơn ở mùa lũ nhỏ." (cỡ lũ lẫn với lượng dữ liệu học)
 - ❌ "LightGBM là tốt nhất." (chưa chứng minh)
 - ❌ "GAM ngang AnomAR1." (chỉ chứng minh ở 8 ngày)
 - ❌ "Foundation model kém." (chỉ một model, một cách đưa ngữ cảnh, một bộ dữ liệu)
@@ -906,6 +978,9 @@ Bảng chuẩn (cùng dạng ở mọi thư mục): `rmse_by_phase.csv` (cột h
 
 - n = 11 mùa thi, một chuỗi toàn vùng → lực kiểm định thấp, khoảng tin cậy rộng.
 - Mục tiêu là sản phẩm **suy ra** từ ảnh vệ tinh MODIS, có sai số đo; 2 ảnh nội suy, 15 ảnh trùng lặp được giữ lại và gắn cờ.
+  Đối chiếu với mực nước chỉ ở cấp năm (mục 2.4); độ nhạy của **sai số dự báo** khi bỏ ảnh gắn cờ chưa làm.
+- Không làm hồi quy đỉnh lũ theo cơ cấu đất (Level 3): chạy thử cho thấy hai biến đất (thủy sản, lúa 3 vụ) tăng cùng năm nên không tách
+  được khỏi xu hướng thời gian (thêm vào mô hình đỉnh ~ năm, R² hiệu chỉnh giảm từ 0,758 xuống 0,737). Không ảnh hưởng kết quả dự báo.
 - Không dùng biến ngoài (mưa, mực nước thượng nguồn, thủy triều) vì bộ dữ liệu không có.
 - Một số dự báo âm (không cắt về 0 để giữ giao thức).
 - Không dùng SEM (mô hình phương trình cấu trúc): SEM cần nhiều biến quan sát để dựng biến tiềm ẩn và đường dẫn nhân quả
@@ -926,13 +1001,14 @@ Group03_STAT3013_R11/
 ├── .streamlit/config.toml        Giao diện (màu trắng / xanh trời / đen theo video)
 ├── configs/regions/mekong.yaml   Cấu hình vùng: năm, ngày đầu, bước 8 ngày, 27 bước, 2 ảnh thiếu
 ├── data/processed/level1_series.csv   Đầu vào chung (567 dòng)
-├── docs/                         Tài liệu (file này; ghi chú cũ của phần LightGBM)
+├── docs/                         REPORT.md (file này), decisions.md (nhật ký quyết định), tuning_log.md (ngân sách
+│                                 tinh chỉnh), tong_hop_du_an.md (tổng hợp và phân công), lightgbm/ (ghi chú cũ)
 ├── notebooks/<Model>/            Notebook tổng quan, mỗi cái có bản tiếng Việt và tiếng Anh (_en)
 ├── results/<Model>/{tables,figures}/   Kết quả mỗi mô hình
 ├── results/Comparison/           Bảng và hình so sánh chung
 ├── src/<Model>/                  Code mỗi mô hình, tự chứa (không import chéo thư mục)
 ├── src/Comparison/               Code so sánh chung
-├── tests/<Model>/                Test mỗi mô hình (130 test, tất cả đều qua)
+├── tests/<Model>/                Test mỗi mô hình (140 test, tất cả đều qua)
 ├── requirements.txt              Thư viện, đã ghim phiên bản
 └── README.md                     Hướng dẫn ngắn
 ```
@@ -962,12 +1038,13 @@ python src/AnomAR1/anomar1_forecast.py
 python src/AnomAR1/anomar1_evaluate.py
 python src/AnomAR1/anomar1_diagnostics.py
 python src/AnomAR1/anomar1_eda.py
+python src/AnomAR1/anomar1_validation.py   # cần data/raw/mekong_hydrology/; không có thì giữ bảng đã lưu
 # GAM (bước 2 mất khoảng 2–4 phút)
 python src/GAM/gam_build_dataset.py
 python src/GAM/gam_run_model.py
 python src/GAM/gam_analysis.py
 python src/GAM/gam_figures.py
-# LightGBM (diag 10 seed khoảng 1 phút)
+# LightGBM (forecast khoảng 3 phút vì có cả bản 7 mùa; diag 10 seed khoảng 1 phút)
 python src/LightGBM/lightgbm_forecast.py
 python src/LightGBM/lightgbm_evaluate.py
 python src/LightGBM/lightgbm_diag.py
@@ -1016,6 +1093,7 @@ python -m streamlit run app/streamlit_app.py
 | tables/phi_direct_sensitivity.csv | φ^h so với φ ước lượng trực tiếp theo tầm |
 | tables/residual_tests.csv, residual_summary.csv | thiên lệch, ACF, Ljung–Box của phần dư |
 | tables/eda_descriptive.csv, eda_inference.csv | thống kê mô tả, kiểm định xu hướng đỉnh |
+| tables/waterlevel_validation.csv, data_sensitivity.csv | kiểm chứng với mực nước trạm, độ nhạy theo ảnh gắn cờ (mục 2.4) |
 | tables/trace_1602.csv | truy vết số cũ 1.602 (lịch sử) |
 | figures/seasons_overlay, heatmap_season_step, peak_trend, distribution_boxplots | EDA (mục 2.3) |
 | figures/phi_by_fold, typical_seasons, residual_diagnostics | AnomAR1 (mục 6.2) |
@@ -1039,8 +1117,9 @@ python -m streamlit run app/streamlit_app.py
 
 | File | Nội dung |
 |---|---|
-| tables/predictions.csv | lgbm_raw, lgbm_anomaly, lgbm_noclim, anom_ar1, clim5 |
-| tables/rmse.csv, vs_anom_ar1.csv, rmse_by_phase.csv, rmse_by_size.csv | bảng chuẩn |
+| tables/predictions.csv | lgbm_raw, lgbm_anomaly, lgbm_noclim, anom_ar1, bản 7 mùa của cả bốn (`*_w7`) |
+| tables/rmse.csv, vs_anom_ar1.csv, rmse_by_phase.csv, rmse_by_size.csv | bảng chuẩn (`vs_anom_ar1.csv` chỉ gồm 3 biến thể học đủ mùa) |
+| tables/lightgbm_w7_vs_anom_ar1_w7.csv | bản 7 mùa so với AnomAR1 7 mùa, Holm riêng |
 | tables/lightgbm_chosen_configs.csv | cấu hình chọn, 10 seed |
 | tables/lightgbm_seed_predictions.csv, lightgbm_seed_summary.csv | ổn định theo seed |
 | tables/lightgbm_feature_importance.csv | gain, SHAP |
@@ -1112,6 +1191,18 @@ Cuối mùa nước rút nhanh, độ lệch có đà giảm mạnh; Chronos-2 n
 
 **Có rò rỉ dữ liệu tương lai không?**
 Không: mức bình thường chỉ dùng mùa trước, tại gốc t chỉ biết bước 1..t, chọn cấu hình chỉ dùng mùa học. Có test cố ý gài giá trị 10⁹ vào tương lai.
+
+**Diện tích ngập suy ra từ ảnh có đúng với thực tế không?**
+Đối chiếu với mực nước đo ở Tân Châu (17 năm): sau khi bỏ xu hướng chung, r = 0,67 cho đỉnh và 0,81 cho trung bình mùa (mục 2.4).
+Chỉ kiểm được ở cấp năm, nên nói "dữ liệu dùng được", không nói "chính xác".
+
+**LightGBM thấp hơn AnomAR1 ở mùa lũ nhỏ, vậy ML hợp với năm lũ nhỏ?**
+Chưa nói được. Mùa lũ nhỏ (2015, 2018–2020) đều là những năm cuối, cũng là những fold học nhiều mùa nhất. Khi cố định 7 mùa học,
+lợi thế của LightGBM mất ở mọi tầm, còn AnomAR1 và GAM gần như không đổi (mục 6.4).
+
+**Cơ cấu đất (thủy sản, lúa 3 vụ) có giải thích việc lũ giảm không?**
+Dữ liệu không tách được. Hai biến đất tăng cùng năm (tương quan với năm 0,84 và 0,81); thêm chúng vào mô hình đỉnh ~ năm thì R² chỉ
+tăng 0,770 → 0,776 và R² hiệu chỉnh giảm, hai hệ số không có ý nghĩa (p 0,62 và 0,75). Phần này không vào báo cáo chính.
 
 **Muốn thêm mô hình mới thì làm sao?**
 Tạo `src/<Tên>/`, `tests/<Tên>/`, ghi 5 bảng chuẩn (đặc biệt `predictions.csv` 7 cột, có cột `anom_ar1`) vào `results/<Tên>/tables/`,
