@@ -31,6 +31,8 @@ data/processed/level1_series.csv
    anomar1_diagnostics.py  (bước 3) φ^h so với φ trực tiếp, kiểm định phần dư, hình
 
    anomar1_eda.py          thống kê mô tả 21 mùa, xu hướng đỉnh lũ (độc lập với dự báo)
+   anomar1_validation.py   kiểm chứng dữ liệu: đối chiếu mực nước trạm, độ nhạy theo ảnh bị gắn cờ
+                           (cần data/raw/mekong_hydrology/, không có thì giữ nguyên bảng đã lưu)
 ```
 
 ## 3. Chạy lại
@@ -40,6 +42,7 @@ data/processed/level1_series.csv
 .venv\Scripts\python.exe src/AnomAR1/anomar1_evaluate.py
 .venv\Scripts\python.exe src/AnomAR1/anomar1_diagnostics.py
 .venv\Scripts\python.exe src/AnomAR1/anomar1_eda.py
+.venv\Scripts\python.exe src/AnomAR1/anomar1_validation.py   # cần dữ liệu thủy văn gốc
 .venv\Scripts\python.exe -m pytest tests/AnomAR1
 ```
 
@@ -60,8 +63,28 @@ RMSE gộp, km² (`results/AnomAR1/tables/rmse.csv`):
 
 Kiểm định đầy đủ: `results/AnomAR1/tables/vs_anom_ar1.csv`.
 
+### Kiểm chứng dữ liệu (`waterlevel_validation.csv`, `data_sensitivity.csv`)
+
+Chuỗi diện tích ngập là sản phẩm suy ra từ ảnh, nên được đối chiếu với mực nước thực đo (chỉ có theo năm):
+
+| Trạm | Diện tích ~ mực nước | n | r thô | r sau bỏ xu hướng (CI 95%) | r chênh lệch năm |
+|---|---|--:|--:|--:|--:|
+| Tân Châu | đỉnh ~ mực nước đỉnh | 17 (2000–2016) | 0,865 | 0,669 (0,277; 0,870) | 0,681 |
+| Tân Châu | trung bình ~ mực nước mùa lũ | 17 | 0,923 | 0,813 (0,546; 0,930) | 0,857 |
+| Mỹ Thuận | đỉnh ~ mực nước đỉnh | 16 (2000–2015) | 0,844 | 0,621 (0,181; 0,854) | 0,743 |
+| Mỹ Thuận | đỉnh ~ mực nước mùa lũ | 16 | 0,832 | 0,481 (−0,019; 0,789) | 0,629 |
+
+Bỏ xu hướng vì cả hai chuỗi cùng giảm theo năm (tương quan thô bị thổi phồng). Sau khi bỏ, Tân Châu vẫn tương
+quan rõ; Mỹ Thuận (xa thượng nguồn hơn, chịu triều) yếu hơn, một số CI chứa 0.
+
+Độ nhạy: bỏ 2 ảnh nội suy hoặc 15 ảnh nghi bản sao không đổi xu hướng đỉnh (−314 km²/năm) vì không ảnh nào trong
+số đó là đỉnh mùa; chỉ giữ 12 mùa toàn ảnh 232 m: −306 km²/năm, r bỏ xu hướng 0,674. Các thống kê này dựa trên
+đỉnh, nên chưa nói gì về sai số dự báo 8 ngày.
+
 ## 5. Ghi chú
 
+- `waterlevel_validation.csv` và `data_sensitivity.csv` sinh lần cuối ngày 28/10 từ dữ liệu thủy văn gốc
+  (không có trong repo); test kiểm tra các cột không cần dữ liệu trạm vẫn khớp `level1_series.csv` hiện tại.
 - `build_dataset.py`, `trace_1602.py` và `level3.py` đã gỡ vì đầu vào của chúng (ảnh gốc, `data/interim/`,
   `series_mean.csv`) không còn trong repo. Bảng `trace_1602.csv` là kết quả lịch sử; lấy lại script ở commit `db99215`.
 - Chỉ 11 mùa test, một chuỗi toàn vùng: khoảng tin cậy rộng. "Không khác có ý nghĩa" không có nghĩa "tương đương".
