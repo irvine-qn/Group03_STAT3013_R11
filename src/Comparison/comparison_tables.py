@@ -45,7 +45,14 @@ COLUMNS = ["season", "t", "doy_target", "y_target", "model", "h", "pred"]
 SOURCES = {
     "AnomAR1": ["anom_ar1", "anom_ar1_w7", "clim5", "persistence"],
     "GAM": ["gam", "gam_w7"],
-    "LightGBM": ["lgbm_raw", "lgbm_anomaly", "lgbm_noclim"],
+    "LightGBM": [
+        "lgbm_raw",
+        "lgbm_anomaly",
+        "lgbm_noclim",
+        "lgbm_raw_w7",
+        "lgbm_anomaly_w7",
+        "lgbm_noclim_w7",
+    ],
     "Chronos-2": ["chronos2"],
 }
 MAIN = [
@@ -64,6 +71,9 @@ ROLE = {
     "gam_w7": "variant",
     "lgbm_anomaly": "variant",
     "lgbm_noclim": "variant",
+    "lgbm_raw_w7": "variant",
+    "lgbm_anomaly_w7": "variant",
+    "lgbm_noclim_w7": "variant",
     "clim5": "simple",
     "persistence": "simple",
 }
