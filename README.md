@@ -57,9 +57,11 @@ The **main family** is fixed in advance, not chosen from the results: each membe
 season-level paired t-test p-values (n = 11), recomputed from `predictions.csv` so nothing is rounded before
 the adjustment. This is `p_t_holm_main`.
 
-Variants (`anom_ar1_w7`, `gam_w7`, `lgbm_anomaly`, `lgbm_noclim`) and the simple baselines (`clim5`,
+Variants (`anom_ar1_w7`, `gam_w7`, `lgbm_anomaly`, `lgbm_noclim` and the 7-season `lgbm_*_w7`) and the simple baselines (`clim5`,
 `persistence`) are secondary analyses. They are not in the main family and keep the Holm adjustment within
-their own model folder (`p_t_holm` in `results/<Model>/tables/vs_anom_ar1.csv`).
+their own model folder (`p_t_holm` in `results/<Model>/tables/vs_anom_ar1.csv`). The 7-season variants of GAM and
+LightGBM are also compared against `anom_ar1_w7` (same amount of training data) in `gam_w7_vs_anom_ar1_w7.csv`
+and `lightgbm_w7_vs_anom_ar1_w7.csv`.
 
 ### Comparison across models
 

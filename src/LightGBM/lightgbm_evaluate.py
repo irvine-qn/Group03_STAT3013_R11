@@ -4,13 +4,16 @@ Chạy (sau lightgbm_forecast.py):  python src/LightGBM/lightgbm_evaluate.py
 Đọc:  results/LightGBM/tables/predictions.csv
 Ghi:  results/LightGBM/tables/
         rmse.csv               RMSE gộp theo mô hình × tầm (cùng dạng với mọi mô hình của nhóm)
-        vs_anom_ar1.csv        kiểm định cấp mùa so với AnomAR1
+        vs_anom_ar1.csv        kiểm định cấp mùa so với AnomAR1 (3 biến thể học mọi mùa trước)
+        lightgbm_w7_vs_anom_ar1_w7.csv  cùng phép so cho 3 biến thể chỉ học 7 mùa gần nhất,
+                               mốc là anom_ar1_w7 (cùng lượng dữ liệu); Holm riêng trên 9 phép so này
         rmse_by_phase.csv      RMSE theo giai đoạn lũ, mỗi tầm × mô hình (cùng dạng với mọi mô hình)
         rmse_by_size.csv       RMSE theo cỡ lũ của mùa test, mỗi tầm × mô hình (cùng dạng với mọi mô hình)
 
 Vì sao kiểm định ở CẤP MÙA: sai số các bước liền nhau trong một mùa tương quan rất mạnh,
 nên coi 27 bước là 27 quan sát độc lập sẽ thổi phồng ý nghĩa. Đơn vị so sánh là mùa: n = 11.
-Holm hiệu chỉnh trên cả 3 biến thể × 3 tầm = 9 phép so sánh.
+Holm hiệu chỉnh trên cả 3 biến thể × 3 tầm = 9 phép so sánh. Bản "_w7" là phân tích phụ, có
+họ Holm riêng, không làm đổi vs_anom_ar1.csv.
 """
 from __future__ import annotations
 
@@ -25,8 +28,10 @@ from lightgbm_data import TABLES
 from lightgbm_protocol import PHASES
 
 BASELINE = "anom_ar1"
+BASELINE_W7 = "anom_ar1_w7"
 TOST_MARGIN = 0.05  # "tương đương" nghĩa là RMSE chênh không quá ±5%
-MODEL_ORDER = ["anom_ar1", "lgbm_raw", "lgbm_anomaly", "lgbm_noclim"]
+MODEL_ORDER = ["anom_ar1", "lgbm_raw", "lgbm_anomaly", "lgbm_noclim",
+               "anom_ar1_w7", "lgbm_raw_w7", "lgbm_anomaly_w7", "lgbm_noclim_w7"]
 
 
 def load_predictions(path: Path = TABLES / "predictions.csv") -> pd.DataFrame:
@@ -103,19 +108,24 @@ def _wilcoxon_p(m: np.ndarray, b: np.ndarray) -> float:
         return float("nan")
 
 
-def compare_with_anom_ar1(season_errors: pd.DataFrame, margin: float = TOST_MARGIN) -> pd.DataFrame:
+def compare_with_anom_ar1(season_errors: pd.DataFrame, margin: float = TOST_MARGIN,
+                          baseline: str = BASELINE) -> pd.DataFrame:
     """Bảng chuẩn vs_anom_ar1.csv: so mỗi mô hình với AnomAR1 ở từng tầm, trên MSE của 11 mùa.
 
-    rmse_ratio < 1 nghĩa là tốt hơn AnomAR1; wins = số mùa có MSE thấp hơn.
+    rmse_ratio < 1 nghĩa là tốt hơn mốc; wins = số mùa có MSE thấp hơn.
+    baseline = "anom_ar1": so các mô hình học mọi mùa trước (không có hậu tố "_w7");
+    baseline = "anom_ar1_w7": so các mô hình "_w7" với AnomAR1 cùng chỉ học 7 mùa.
     """
     wide = season_errors.pivot_table(index=["h", "season"], columns="model", values="mse")
-    models = [m for m in MODEL_ORDER if m in wide.columns and m != BASELINE]
-    models += [m for m in wide.columns if m not in MODEL_ORDER]
+    windowed = baseline.endswith("_w7")
+    same_data = [m for m in wide.columns if m.endswith("_w7") == windowed and m != baseline]
+    models = [m for m in MODEL_ORDER if m in same_data]
+    models += [m for m in same_data if m not in MODEL_ORDER]
     rows = []
     for model in models:
         for h in wide.index.get_level_values("h").unique():
             m = wide.loc[h, model].to_numpy()
-            b = wide.loc[h, BASELINE].to_numpy()
+            b = wide.loc[h, baseline].to_numpy()
             rows.append({
                 "model": model, "h": int(h), "n_seasons": len(m),
                 "rmse_ratio": float(np.sqrt(m.mean() / b.mean())),
@@ -167,17 +177,21 @@ def main() -> None:
     pred = load_predictions()
 
     rmse = rmse_table(pred)
-    tests = compare_with_anom_ar1(season_mse(pred))
+    errors = season_mse(pred)
+    tests = compare_with_anom_ar1(errors)
+    tests_w7 = compare_with_anom_ar1(errors, baseline=BASELINE_W7)
     by_phase = condition_table(pred, "phase").round(0)
     by_size = condition_table(pred, "size").round(0)
 
     rmse.round(0).to_csv(TABLES / "rmse.csv")
     tests.round(4).to_csv(TABLES / "vs_anom_ar1.csv", index=False)
+    tests_w7.to_csv(TABLES / "lightgbm_w7_vs_anom_ar1_w7.csv", index=False)
     by_phase.to_csv(TABLES / "rmse_by_phase.csv", index=False)
     by_size.to_csv(TABLES / "rmse_by_size.csv", index=False)
 
     print("RMSE (km², column = horizon h):\n", rmse.round(0).to_string(), "\n")
     print("Vs AnomAR1 (season level):\n", tests.round(4).to_string(index=False), "\n")
+    print("7-season variants vs AnomAR1 7 seasons:\n", tests_w7.round(4).to_string(index=False), "\n")
     print("By flood phase:\n", by_phase.to_string(index=False), "\n")
     print("By flood size:\n", by_size.to_string(index=False))
 

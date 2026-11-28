@@ -113,3 +113,33 @@ def test_condition_table_standard_layout():
     by_model = phase.set_index(["h", "model"])
     assert by_model.loc[(2, "lgbm_raw")].tolist() == [2.0, 2.0, 2.0]
     assert size.set_index(["h", "model"]).loc[(1, "anom_ar1"), "large"] == 1.0
+
+
+def test_window_run_learns_only_last_seven_seasons_and_renames_models():
+    Y = synthetic_Y()
+    Y_old = Y.copy()
+    Y_old[3] = synthetic_Y(seed=5)[3]  # đổi riêng mùa 2003
+    a = run(Y, CONFIG, {"anom_ar1": anom_ar1}, window=7, suffix="_w7")
+    b = run(Y_old, CONFIG, {"anom_ar1": anom_ar1}, window=7, suffix="_w7")
+    assert set(a["model"]) == {"anom_ar1_w7"} and len(a) == 11 * 68
+    # fold 2016 học 2009–2015; climatology của các mùa đó dùng tối đa 5 mùa trước (từ 2004),
+    # nên mùa 2003 không còn ảnh hưởng. Fold 2010 học 2003–2009 nên phải đổi.
+    key = a["season"] >= 2016
+    np.testing.assert_allclose(a.loc[key, "pred"], b.loc[key, "pred"])
+    assert not np.allclose(a.loc[a["season"] == 2010, "pred"], b.loc[b["season"] == 2010, "pred"])
+
+
+def test_w7_models_are_compared_with_anom_ar1_w7_only():
+    rng = np.random.default_rng(2)
+    rows = []
+    for season in range(2010, 2021):
+        for model, err in (("anom_ar1", 100), ("lgbm_raw", 50), ("anom_ar1_w7", 100), ("lgbm_raw_w7", 200)):
+            e = err * rng.uniform(0.9, 1.1)
+            rows.append({"season": season, "t": 3, "doy_target": 200, "y_target": 0.0,
+                         "model": model, "h": 1, "pred": e})
+    errors = season_mse(pd.DataFrame(rows))
+    full = compare_with_anom_ar1(errors)
+    w7 = compare_with_anom_ar1(errors, baseline="anom_ar1_w7")
+    assert list(full["model"]) == ["lgbm_raw"]
+    assert list(w7["model"]) == ["lgbm_raw_w7"]
+    assert w7.iloc[0]["rmse_ratio"] == pytest.approx(2.0, rel=0.1) and w7.iloc[0]["wins"] == 0

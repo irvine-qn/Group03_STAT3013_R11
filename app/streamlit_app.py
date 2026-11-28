@@ -21,6 +21,8 @@ LABELS = {
     "persistence": "No change",
     "gam": "GAM", "gam_w7": "GAM (last 7 seasons)",
     "lgbm_raw": "LightGBM", "lgbm_anomaly": "LightGBM (anomaly)", "lgbm_noclim": "LightGBM (no seasonal average)",
+    "lgbm_raw_w7": "LightGBM (last 7 seasons)", "lgbm_anomaly_w7": "LightGBM anomaly (last 7 seasons)",
+    "lgbm_noclim_w7": "LightGBM no seasonal average (last 7 seasons)",
     "chronos2": "Chronos-2",
 }
 PHASE_EDGES, PHASES = [0, 257, 298, 999], ["Water rising", "Peak", "Water receding"]
