@@ -7,5 +7,8 @@ anom_ar1_w7,AnomAR1,variant,1084.0,1355.0,1682.0
 gam_w7,GAM,variant,1090.0,1378.0,1711.0
 lgbm_anomaly,LightGBM,variant,1101.0,1364.0,1699.0
 lgbm_noclim,LightGBM,variant,1059.0,1301.0,1778.0
+lgbm_raw_w7,LightGBM,variant,1100.0,1446.0,1829.0
+lgbm_anomaly_w7,LightGBM,variant,1164.0,1439.0,1811.0
+lgbm_noclim_w7,LightGBM,variant,1052.0,1327.0,1782.0
 clim5,AnomAR1,simple,1812.0,1845.0,1916.0
 persistence,AnomAR1,simple,1312.0,2068.0,3456.0
