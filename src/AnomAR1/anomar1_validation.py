@@ -148,8 +148,8 @@ def sensitivity_table(level1: pd.DataFrame, gauge: pd.DataFrame, gauge_col: str)
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     if not GAUGE_ZIP.exists():
-        print(f"không thấy {GAUGE_ZIP.relative_to(REPO_ROOT)}; giữ nguyên waterlevel_validation.csv "
-              "và data_sensitivity.csv đã có (xem data/raw/README.md để tải dữ liệu thủy văn)")
+        print(f"{GAUGE_ZIP.relative_to(REPO_ROOT)} not found; keeping the existing waterlevel_validation.csv "
+              "and data_sensitivity.csv (see data/raw/README.md to download the gauge data)")
         return
     level1 = load_level1(load_config("mekong"))
     gauges = {station: read_gauge_levels(GAUGE_ZIP, sheet) for station, sheet in GAUGE_SHEETS.items()}

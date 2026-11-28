@@ -41,7 +41,7 @@ def run(Y: np.ndarray, config: dict, models: dict = MODELS, window: int | None =
             keep = test[["season", "t", "doy_target", "y_target"]]
             for name, model in models.items():
                 preds.append(keep.assign(model=name + suffix, h=h, pred=model(train, test, h)))
-        print(f"  mùa {fold.test_season}{suffix}: xong", flush=True)
+        print(f"  season {fold.test_season}{suffix}: done", flush=True)
     return pd.concat(preds, ignore_index=True)[COLUMNS]
 
 
@@ -54,7 +54,7 @@ def main() -> None:
     TABLES.mkdir(parents=True, exist_ok=True)
     path = TABLES / "predictions.csv"
     pred.to_csv(path, index=False)
-    print(f"{len(pred)} dự báo -> {path.relative_to(REPO_ROOT)}")
+    print(f"{len(pred)} forecasts -> {path.relative_to(REPO_ROOT)}")
 
 
 if __name__ == "__main__":
